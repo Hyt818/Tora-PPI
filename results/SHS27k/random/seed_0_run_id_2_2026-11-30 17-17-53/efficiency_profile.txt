@@ -1,0 +1,13 @@
+[Efficiency] Loaded best checkpoint from /home/huangyuting/Tora_PPI/results/random_seed0_rerun_20261130_171533/Performance_efficiency/fullmodel/random/seed_0_run_id_2_2026-11-30 17-17-53/gnn_model_valid_best.ckpt
+
+[Efficiency profiling]
+num_eval_edges: 1257
+num_batches: 1
+batch_size: 11000
+params_m: 11.159371
+time_s_full_eval_mean: 0.404583
+time_s_full_eval_std: 0.009141
+time_ms_per_batch: 404.582868
+time_s_per_1k_edges: 0.321864
+peak_mem_gb: 13.283561
+

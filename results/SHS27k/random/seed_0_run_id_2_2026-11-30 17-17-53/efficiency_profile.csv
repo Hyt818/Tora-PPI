@@ -1,0 +1,2 @@
+num_eval_edges,num_batches,batch_size,params_m,time_s_full_eval_mean,time_s_full_eval_std,time_ms_per_batch,time_s_per_1k_edges,peak_mem_gb
+1257,1,11000,11.159371,0.404583,0.009141,404.582868,0.321864,13.283561
