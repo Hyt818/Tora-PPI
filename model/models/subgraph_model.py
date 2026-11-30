@@ -1,9 +1,3 @@
-'''
-Purpose: Define the subgraph GNN kernel, which is used to encode the local subgraph structure extracted from the PPI training graph.
-Input: Node features, subgraph node/edge mapping, hop indicator, and merged subgraph structure.
-Output: Enhanced subgraph nodes or PPI graph representation.
-'''
-
 # subgraph_model.py
 import torch
 import torch.nn as nn
@@ -17,12 +11,6 @@ from model.layers.elements import MLP, Identity
 
 
 class GNN(nn.Module):
-    """
-    A clean GIN-based node encoder for combined subgraphs.
-    - in_dim: input node feature dim (after concat hop embedding if use_hops)
-    - hidden_dim: output hidden dim (we will set to 768)
-    - nlayer: number of GIN layers
-    """
     def __init__(self, in_dim, hidden_dim, nlayer=1,
                  dropout=0.0, bn=True, bias=True, res=True):
         super().__init__()
@@ -47,7 +35,6 @@ class GNN(nn.Module):
             self.convs.append(GINConv(mlp, train_eps=True))
             self.norms.append(nn.BatchNorm1d(hidden_dim) if bn else Identity())
 
-            # residual projection if needed
             if res and layer_in != hidden_dim:
                 self.proj_res.append(nn.Linear(layer_in, hidden_dim, bias=False))
             else:
@@ -82,12 +69,12 @@ class SubgraphGNNKernel(nn.Module):
                  bias=True,
                  res=True,
                  pooling='mean',
-                 embs=(0, 1),                 
-                 embs_combine_mode='add',     
+                 embs=(0, 1),               
+                 embs_combine_mode='add',      # 'add' or 'concat'
                  mlp_layers=1,
                  subsampling=False,
                  online=True,
-                 out_dim=768                  
+                 out_dim=768            
                  ):
         super().__init__()
         assert max(embs) <= 2 and min(embs) >= 0
@@ -152,17 +139,18 @@ class SubgraphGNNKernel(nn.Module):
             reset(self.gate_mapper_centroid)
 
     def forward(self, data):
-        x = data.x[data.subgraphs_nodes_mapper]              
+       
+        x = data.x[data.subgraphs_nodes_mapper]             
         edge_index = data.combined_subgraphs                
         sub_batch = data.subgraphs_batch                     
 
         if self.use_hops:
-            hop_emb = self.hop_embedder(data.hop_indicator + 1)  
-            x = torch.cat([x, hop_emb], dim=-1)                
+            hop_emb = self.hop_embedder(data.hop_indicator + 1) 
+            x = torch.cat([x, hop_emb], dim=-1)                  
 
         x = self.gnns(x, edge_index, sub_batch)            
-        centroid_x = x[(data.subgraphs_nodes_mapper == sub_batch)] 
-
+    
+        centroid_x = x[(data.subgraphs_nodes_mapper == sub_batch)]  
 
         if len(self.embs) > 1:
             subgraph_feat = self.subgraph_transform(F.dropout(x, self.dropout, training=self.training))
@@ -171,14 +159,13 @@ class SubgraphGNNKernel(nn.Module):
             subgraph_feat = x
             context_feat = x
 
-
         if self.use_hops:
             centroid_x = centroid_x * self.gate_mapper_centroid(hop_emb[(data.subgraphs_nodes_mapper == sub_batch)])
             subgraph_feat = subgraph_feat * self.gate_mapper_subgraph(hop_emb)
             context_feat = context_feat * self.gate_mapper_context(hop_emb)
 
-        subgraph_x = scatter(subgraph_feat, sub_batch, dim=0, reduce=self.pooling)  # [N_sub, out_dim]
-        context_x  = scatter(context_feat, data.subgraphs_nodes_mapper, dim=0, reduce=self.pooling)  # [N_node, out_dim]
+        subgraph_x = scatter(subgraph_feat, sub_batch, dim=0, reduce=self.pooling)  
+        context_x  = scatter(context_feat, data.subgraphs_nodes_mapper, dim=0, reduce=self.pooling)  
 
         xs = [centroid_x, subgraph_x, context_x]
         xs = [xs[i] for i in self.embs]
@@ -189,5 +176,4 @@ class SubgraphGNNKernel(nn.Module):
                 out = out + t
         else:
             out = torch.cat(xs, dim=-1)
-
         return out

@@ -1,9 +1,4 @@
-'''
-Purpose: Extract protein language model representation based on protein sequence, used to generate sequence features required for subsequent training.
-Input: Protein sequence dictionary file, pre-trained sequence model/tokenizer path or name.
-Output: Protein sequence-level or residue-level embedding files, for loading by the training script. 
-'''
-
+# protT5_extract_with_linear320.py
 import os
 import re
 import math
@@ -14,10 +9,12 @@ import torch
 import torch.nn as nn
 from transformers import T5Tokenizer, T5EncoderModel
 
+# ---- env ----
 os.environ['PYTORCH_CUDA_ALLOC_CONF'] = 'expandable_segments:True'
 os.environ['KMP_DUPLICATE_LIB_OK'] = 'True'
 
 device = torch.device('cuda:0' if torch.cuda.is_available() else 'cpu')
+
 
 def get_protein(data_path):
     protein = []
@@ -38,6 +35,7 @@ def get_protein(data_path):
     print('-----------------------------------------------------------------------')
     return protein
 
+
 def preprocess_seqs(seq_list):
     processed = []
     for s in seq_list:
@@ -49,7 +47,6 @@ def preprocess_seqs(seq_list):
 
 def main():
     LOCAL_MODEL_DIR = "./prottrans"
- 
     os.environ["TRANSFORMERS_CACHE"] = os.path.abspath("./hf_cache")
 
     tokenizer = T5Tokenizer.from_pretrained(
@@ -103,6 +100,7 @@ def main():
     torch.save(acid_representations, 'ProtT5_residue_Embedding.pt')
     torch.save(sequence_representations, 'ProtT5_sequence_Embedding.pt')
     print("Saved:", 'ProtT5_residue_Embedding.pt', 'ProtT5_sequence_Embedding.pt')
+
 
 
 if __name__ == "__main__":

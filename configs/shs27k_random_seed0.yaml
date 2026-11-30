@@ -1,11 +1,10 @@
 experiment:
-  name: shs27k_random_seed9
+  name: shs27k_random_seed0
   dataset: SHS27k
   split: random
-  seed_num: 9
+  seed_num: 0
   run_id: 1
   cuda: 0
-
 paths:
   ppi_path: ./data/SHS27k/protein.actions.SHS27k.txt
   pseq_path: ./data/SHS27k/protein.SHS27k.sequences.dictionary.tsv
@@ -14,21 +13,19 @@ paths:
   p_sequence_feat: ./data/SHS27k/FSP_sequence_Embedding.pt
   p_adj_matrix: ./data/SHS27k/edge_index_ppr.npy
   p_adj_arr: ./data/SHS27k/edge_attr_ppr.npy
-  split_path: ./split_data/random/SHS27k_split_random_seed9.json
+  split_path: ./split_data/random/SHS27k_split_random_seed0.json
   save_path: ./results
-
 training:
   epoch_num: 500
   batch_size: 11000
   learning_rate: 0.00025
   weight_decay: 0.0005
-  scheduler_factor: 0.5
+  scheduler_factor: 0.8
   scheduler_patience: 10
-  enable_early_stop: false
-  early_stop_lr: 0.000001
-
+  enable_early_stop: true
+  early_stop_lr: 1.0e-06
 profiling:
-  enabled: false
+  enabled: true
   batch_size: 11000
   warmup_steps: 5
   repeat: 5

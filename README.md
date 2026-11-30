@@ -92,17 +92,36 @@ Run training from the repository root:
 
 ```bash
 cd /path/to/Tora_PPI
-python train.py --config configs/shs27k_random_seed9.yaml
+python train.py --config configs/shs27k_random_seed0.yaml
 ```
 
 Command-line arguments after `--config` override YAML values. For example:
 
 ```bash
 python train.py \
-  --config configs/shs27k_random_seed9.yaml \
+  --config configs/shs27k_random_seed0.yaml \
   --cuda 0 \
   --epoch_num 500
 ```
+
+The provided Random configuration uses seed 0 and
+`split_data/random/SHS27k_split_random_seed0.json`.
+On the current server, the equivalent command is:
+
+```bash
+cd /home/huangyuting/Tora_PPI
+/home/huangyuting/anaconda3/envs/PPI/bin/python train.py \
+  --config configs/shs27k_random_seed0.yaml --cuda 0
+```
+
+For the existing BFS and DFS seed-0 splits, use the CLI directly:
+
+```bash
+python train.py --split bfs --seed_num 0 --cuda 0
+python train.py --split dfs --seed_num 0 --cuda 0
+```
+
+These commands start new runs; do not repeat them while an equivalent run is active.
 
 ## Outputs
 
@@ -112,6 +131,9 @@ Training outputs are written to:
 results/SHS27k/<split>/seed_<seed>_run_id_<run_id>_<timestamp>/
 ```
 
+`--save_path` overrides the `results` root, retaining the `SHS27k/<split>/...`
+suffix. Existing results and already-running jobs retain their original paths.
+
 Typical files:
 
 ```text
@@ -120,7 +142,13 @@ valid_results.txt
 gnn_model_train.ckpt
 gnn_model_valid_best.ckpt
 gnn_model_final.ckpt
+efficiency_profile.txt
+efficiency_profile.csv
 ```
+
+`config.txt` records parsed arguments in JSON format. `gnn_model_final.ckpt`
+is written only when learning-rate early stopping triggers. TensorBoard events
+are saved in the same run directory.
 
 ## Notes
 

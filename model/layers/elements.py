@@ -1,9 +1,3 @@
-'''
-Purpose: To define reusable basic neural network layers and placeholder layers, such as MLP and Identity.
-Input: Tensor features and layer structure parameters.
-Output: Tensor features after transformation by the basic network layer.
-'''
-
 from torch import nn
 import torch.nn.functional as F
 
@@ -31,7 +25,7 @@ class MLP(nn.Module):
                                      for i in range(nlayer)])
         self.nlayer = nlayer
         self.with_final_activation = with_final_activation
-        self.residual = (nin==nout) ## TODO: test whether need this
+        self.residual = (nin==nout)
 
     def reset_parameters(self):
         for layer, norm in zip(self.layers, self.norms):
@@ -45,7 +39,4 @@ class MLP(nn.Module):
             if i < self.nlayer-1 or self.with_final_activation:
                 x = norm(x)
                 x = F.relu(x)
-
-        # if self.residual:
-        #     x = x + previous_x
         return x

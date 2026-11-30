@@ -1,9 +1,3 @@
-'''
-Purpose: To define auxiliary model components related to sequences/molecular graphs, including modules such as CNN, GCN, BAN/FC, etc.
-Input: Sequence features, molecular graph node/edge features, or protein structure-related features.
-Output: Neural network representations of proteins or molecular graphs.
-'''
-
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -24,11 +18,6 @@ from torch.nn.utils.weight_norm import weight_norm
 
 
 class Conv1dReLU(nn.Module):
-    '''
-    kernel_size=3, stride=1, padding=1
-    kernel_size=5, stride=1, padding=2
-    kernel_size=7, stride=1, padding=3
-    '''
     def __init__(self, in_channels, out_channels, kernel_size, stride=1, padding=0):
         super().__init__()
         self.inc = nn.Sequential(
@@ -104,10 +93,7 @@ class GCNNet(torch.nn.Module):
 
 
     def forward(self, data):
-        # get graph input
         x, edge_index, edge_attr, batch = data.x, data.edge_index, data.edge_attr, data.batch
-    
-
         x = self.conv1(x, edge_index, edge_weight=edge_attr)
         x = self.relu(x)
 
@@ -116,9 +102,8 @@ class GCNNet(torch.nn.Module):
 
         x = self.conv3(x, edge_index, edge_weight=edge_attr)
         x = self.relu(x)
-        x = gmp(x, batch)       # global max pooling
+        x = gmp(x, batch)      
 
-        # flatten
         x = self.relu(self.fc_g1(x))
         x = self.dropout(x)
         x = self.fc_g2(x)
@@ -141,7 +126,6 @@ class BANLayer(nn.Module):
 
         self.v_net = FCNet([v_dim, h_dim * self.k], act=act, dropout=dropout)
         self.q_net = FCNet([q_dim, h_dim * self.k], act=act, dropout=dropout)
-        # self.dropout = nn.Dropout(dropout[1])
         if 1 < k:
             self.p_net = nn.AvgPool1d(self.k, stride=self.k)
 
@@ -155,8 +139,8 @@ class BANLayer(nn.Module):
     def attention_pooling(self, v, q, att_map):
         fusion_logits = torch.einsum('bvk,bvq,bqk->bk', (v, att_map, q))
         if 1 < self.k:
-            fusion_logits = fusion_logits.unsqueeze(1)  # b x 1 x d
-            fusion_logits = self.p_net(fusion_logits).squeeze(1) * self.k  # sum-pooling
+            fusion_logits = fusion_logits.unsqueeze(1)  
+            fusion_logits = self.p_net(fusion_logits).squeeze(1) * self.k  
         return fusion_logits
 
     def forward(self, v, q, softmax=False):
@@ -166,20 +150,16 @@ class BANLayer(nn.Module):
         if self.h_out <= self.c:
             v_ = self.v_net(v)
             q_ = self.q_net(q)
-            #print(v_.shape)
-            #print(q_.shape)
-            #print(self.h_mat.shape)
             v_=v_.reshape(1,v_.shape[0],v_.shape[1])
             q_=q_.reshape(1,q_.shape[0],q_.shape[1])
             att_maps = torch.einsum('xhyk,bvk,bqk->bhvq', (self.h_mat, v_, q_)) + self.h_bias
-            #print(att_maps.shape)
         else:
             v_ = self.v_net(v).transpose(1, 2).unsqueeze(3)
             q_ = self.q_net(q).transpose(1, 2).unsqueeze(2)
-            d_ = torch.matmul(v_, q_)  # b x h_dim x v x q
+            d_ = torch.matmul(v_, q_)  
 
-            att_maps = self.h_net(d_.transpose(1, 2).transpose(2, 3))  # b x v x q x h_out
-            att_maps = att_maps.transpose(2, 3).transpose(1, 2)  # b x h_out x v x q
+            att_maps = self.h_net(d_.transpose(1, 2).transpose(2, 3)) 
+            att_maps = att_maps.transpose(2, 3).transpose(1, 2)  
         if softmax:
             p = nn.functional.softmax(att_maps.view(-1, self.h_out, v_num * q_num), 2)
             att_maps = p.view(-1, self.h_out, v_num, q_num)
@@ -187,16 +167,10 @@ class BANLayer(nn.Module):
         for i in range(1, self.h_out):
             logits_i = self.attention_pooling(v_, q_, att_maps[:, i, :, :])
             logits += logits_i
-        #logits = self.bn(logits)
-        #print(logits.shape)
         return logits, att_maps
 
 
 class FCNet(nn.Module):
-    """Simple class for non-linear fully connect network
-    Modified from https://github.com/jnhwkim/ban-vqa/blob/master/fc.py
-    """
-
     def __init__(self, dims, act='ReLU', dropout=0):
         super(FCNet, self).__init__()
 
@@ -226,11 +200,7 @@ class MCNN_GCN(nn.Module):
     def __init__(self, block_num, vocab_protein_size, embedding_size=96, filter_num=32, out_dim=1,ban_heads=1):
         super().__init__()
         self.protein_encoder = TargetRepresentation(block_num, vocab_protein_size, embedding_size,dropout=0.5)
-        #self.ligand_encoder = GraphDenseNet(num_input_features=87, out_dim=filter_num*3, block_config=[8, 8, 8], bn_sizes=[2, 2, 2])
-        #self.ligand_encoder=GINConvNet(num_features_xd=87,output_dim=filter_num*3,dropout=0.2)
-        #self.ligand_encoder=GATNet(num_features_xd=87,output_dim=filter_num*3,dropout=0.2)
         self.ligand_encoder=GCNNet(num_features_xd=87,output_dim=filter_num*3,dropout=0.5)
-        #self.ligand_encoder=GCNModelVAE(num_features_xd=87,output_dim=filter_num*3,dropout=0.2)
         self.bcn = weight_norm(
             BANLayer(v_dim=filter_num*3, q_dim=embedding_size, h_dim=filter_num*3*2, h_out=ban_heads),
             name='h_mat', dim=None)

@@ -1,9 +1,3 @@
-'''
-Purpose: Provides general utility functions, including random seed setting, log writing, PPI multi-label evaluation metrics, and BFS/DFS subgraph partitioning tools.
-Input: Prediction results, labels, probabilities, random seed, PPI edge list, etc.
-Output: Evaluation metrics, log text, and graph partition index.
-'''
-
 
 import os
 import numpy as np
@@ -25,12 +19,11 @@ def set_seed(seed):
     np.random.seed(seed)
     torch.manual_seed(seed)
     
-    # CUDA专属设置（条件判断避免崩溃）
     if torch.cuda.is_available():
         torch.cuda.manual_seed(seed)
-        torch.cuda.manual_seed_all(seed)  # 多GPU时必须
-        torch.backends.cudnn.deterministic = True  # 确保卷积确定性
-        torch.backends.cudnn.benchmark = False     # 关闭加速优化
+        torch.cuda.manual_seed_all(seed)  
+        torch.backends.cudnn.deterministic = True 
+        torch.backends.cudnn.benchmark = False    
     
     print(f'Success set seed: {seed}')
 
@@ -81,20 +74,16 @@ class Metrictor_PPI:
         # fpr, tpr, thresholds = metrics.roc_curve(self.tru, self.pre, pos_label=1)
         # self.Auc = metrics.auc(fpr, tpr)
         
-        aupr_entry_1 = np.atleast_2d(self.tru)
-        aupr_entry_2 = np.atleast_2d(self.true_prob)
+        aupr_entry_1 = self.tru
+        aupr_entry_2 = self.true_prob
         aupr = np.zeros(7)
         for i in range(7):
-            y_true = aupr_entry_1[:, i]
-            y_score = aupr_entry_2[:, i]
-            if np.sum(y_true) == 0:
-                aupr[i] = 0.0
-                continue
-            if np.sum(y_true) == len(y_true):
-                aupr[i] = 1.0
-                continue
-            precision, recall, _ = precision_recall_curve(y_true, y_score)
-            aupr[i] = auc(recall, precision)
+            # if aupr_entry_1.ndim == 1:
+            #     precision, recall, _ = precision_recall_curve(aupr_entry_1, aupr_entry_2)
+            # else:
+            #     precision, recall, _ = precision_recall_curve(aupr_entry_1[:,i], aupr_entry_2[:,i])
+            precision, recall, _ = precision_recall_curve(aupr_entry_1[:,i], aupr_entry_2[:,i])
+            aupr[i] = auc(recall,precision)
         self.Aupr = aupr
 
         if is_print:

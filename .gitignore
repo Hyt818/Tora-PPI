@@ -4,6 +4,7 @@ __pycache__/
 
 # Runtime logs and training outputs
 result/
+results/
 runs/
 *.log
 events.out.tfevents*

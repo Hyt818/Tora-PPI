@@ -1,9 +1,3 @@
-'''
-Purpose: Read PPI action files and protein sequence/vector files, and construct PPI graph data and split index for Tora-PPI training.
-Input: protein.actions file, protein sequence dictionary, amino acid vector file, split JSON.
-Output: GNN_DATA object, which contains protein index, PPI edges, label matrix, PyG Data graph, and train/test indices. 
-'''
-
 import os
 import json
 import numpy as np
@@ -246,7 +240,7 @@ class GNN_DATA:
 
                 self.ppi_split_dict = {}
                 self.ppi_split_dict['train_index'] = random_list[: int(ppi_num * (1 - test_size))]
-                self.ppi_split_dict['test_index'] = random_list[int(ppi_num * (1 - test_size)):]
+                self.ppi_split_dict['valid_index'] = random_list[int(ppi_num * (1 - test_size)):]
 
                 jsobj = json.dumps(self.ppi_split_dict)
                 with open(train_valid_index_path, 'w') as f:
@@ -281,7 +275,7 @@ class GNN_DATA:
 
                 self.ppi_split_dict = {}
                 self.ppi_split_dict['train_index'] = unselected_edge_index
-                self.ppi_split_dict['test_index'] = selected_edge_index
+                self.ppi_split_dict['valid_index'] = selected_edge_index
 
                 assert len(unselected_edge_index) + len(selected_edge_index) == edge_num
 
@@ -300,3 +294,31 @@ class GNN_DATA:
                 f.close()
 
             print("Success load split data")
+# ppi_data = GNN_DATA(ppi_path = './data/protein.actions.SHS27k.STRING.txt')
+# ppi_data.get_feature_origin(pseq_path = './data/protein.SHS27k.sequences.dictionary.tsv', vec_path = './data/vec5_CTC.txt')
+
+# ppi_data = GNN_DATA(ppi_path = './data/protein.actions.SHS27k.STRING.pro2.txt')
+# ppi_data.get_feature_origin(pseq_path = './data/protein.SHS27k.sequences.dictionary.pro3.tsv', vec_path = './data/vec5_CTC.txt')
+#
+# ppi_data.generate_data()
+# ppi_data.split_dataset(train_valid_index_path='./train_val_split_data/train_val_split.json', random_new=True, mode='random')
+# graph = ppi_data.data
+
+
+# for liness in tqdm(open('./data/protein.SHS27k.sequences.dictionary.pro2.tsv')):
+#     aa = ppi_data.protein_name
+#     id1 = liness[:20]
+#     resu = id1 in aa.keys()
+#     if resu == False:
+#         print(id1)
+# qs = aa.keys()
+# count_k = 0
+# aad = 1
+# ff = open('./data/protein.SHS27k.sequences.dictionary.pro3.tsv', 'w', encoding = "utf-8")
+# for liness in tqdm(open('./data/protein.SHS27k.sequences.dictionary.pro2.tsv')):
+#     liness_id = liness.split("\t")
+#     liness_id1 = liness_id[0]
+#     count_k = count_k + 1
+#     qs1 = liness_id1 in qs
+#     if qs1 == True:
+#         ff.writelines(liness)

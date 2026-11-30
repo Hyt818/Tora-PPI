@@ -1,9 +1,3 @@
-'''
-Purpose: Extract the ego-subgraph from the PPI graph and convert the subgraph information into a sparse mapping structure that is usable by the model.
-Input: Training edge indices, number of nodes, hop count, random walk parameters.
-Output: Subgraph node mapping, subgraph edge mapping, hop indicator, and merged subgraph structure.
-'''
-
 import re
 
 import torch
@@ -67,8 +61,6 @@ def combine_subgraphs(edge_index, subgraphs_nodes, subgraphs_edges, num_selected
     combined_subgraphs += inc[subgraphs_edges[0]]
     combined_subgraphs = node_label_mapper[combined_subgraphs]
     return combined_subgraphs
-
-
 
 from torch_cluster import random_walk
 
